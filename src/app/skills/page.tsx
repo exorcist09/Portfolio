@@ -28,7 +28,7 @@ export default function SkillsPage() {
 
   // Secondary Top Tiles (React removed from main tiles as requested)
   const secondaryRow1 = [
-,    { name: "Claude Code", slug: "claude" },
+    { name: "Claude Code", slug: "claude" },
     { name: "Cursor", slug: "cursor" },
   ];
 

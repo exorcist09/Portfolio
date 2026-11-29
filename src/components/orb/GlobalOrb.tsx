@@ -1,18 +1,50 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import OrbCanvas from "./OrbCanvas";
+import SemicolonMascot, {
+  COSTUME_LABELS,
+  IMAGE_COSTUMES,
+  SemmyCostumeId,
+} from "./SemicolonMascot";
 import OrbAssistant from "./OrbAssistant";
+import {
+  AUTO_GREETING,
+  SemmyMood,
+  SemmyReaction,
+  getClickReaction,
+  getRandomIdleRemark,
+  getSectionReaction,
+} from "./OrbQuotes";
 
 const VALID_PAGES = ["/", "/work", "/skills", "/work-together"];
+
+function pickRandomCostume(
+  pool: SemmyCostumeId[],
+  exclude: SemmyCostumeId
+): SemmyCostumeId {
+  const candidates = pool.filter((c) => c !== exclude);
+  if (candidates.length === 0) return exclude;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
 
 export default function GlobalOrb() {
   const pathname = usePathname();
   const [isHovered, setIsHovered] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [pulseTrigger, setPulseTrigger] = useState(0);
+  const [spinTrigger, setSpinTrigger] = useState(0);
+  const [costume, setCostume] = useState<SemmyCostumeId>("default");
+  const [mood, setMood] = useState<SemmyMood>("neutral");
+  const [quip, setQuip] = useState<string | null>(null);
+
+  const quipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clickDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const swapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastUnpromptedAtRef = useRef<number>(0);
+  const lastHoverReactAtRef = useRef<number>(0);
+  const seenSectionsRef = useRef<Set<string>>(new Set());
 
   // Site loaded state: strictly false initially on "/" until loader completes
   const [isSiteLoaded, setIsSiteLoaded] = useState(() => {
@@ -21,14 +53,17 @@ export default function GlobalOrb() {
     return !!(window as unknown as { __portfolio_loaded?: boolean }).__portfolio_loaded;
   });
 
-  // Strict listener for loader completion - orb is NEVER visible during the loader screen
+  // Strict listener for loader completion - mascot is NEVER visible during the loader screen
   useEffect(() => {
     if (pathname !== "/") {
       setIsSiteLoaded(true);
       return;
     }
 
-    if (typeof window !== "undefined" && (window as unknown as { __portfolio_loaded?: boolean }).__portfolio_loaded) {
+    if (
+      typeof window !== "undefined" &&
+      (window as unknown as { __portfolio_loaded?: boolean }).__portfolio_loaded
+    ) {
       setIsSiteLoaded(true);
       return;
     }
@@ -47,16 +82,209 @@ export default function GlobalOrb() {
     };
   }, [pathname]);
 
-  // Double click instantly toggles the chatbox
+  useEffect(() => {
+    return () => {
+      if (quipTimeoutRef.current) clearTimeout(quipTimeoutRef.current);
+      if (clickDelayRef.current) clearTimeout(clickDelayRef.current);
+      if (swapTimeoutRef.current) clearTimeout(swapTimeoutRef.current);
+    };
+  }, []);
+
+  const showReaction = useCallback(
+    (reaction: SemmyReaction, duration = 2800, markUnprompted = false) => {
+      setQuip(reaction.text);
+      setMood(reaction.mood);
+      if (markUnprompted) {
+        lastUnpromptedAtRef.current = Date.now();
+      }
+      if (quipTimeoutRef.current) clearTimeout(quipTimeoutRef.current);
+      quipTimeoutRef.current = setTimeout(() => {
+        setQuip(null);
+        setMood("neutral");
+      }, duration);
+    },
+    []
+  );
+
+  // Automatic greeting once per session (zero AI/API calls)
+  useEffect(() => {
+    if (!VALID_PAGES.includes(pathname) || !isSiteLoaded || isAssistantOpen) return;
+    if (typeof window === "undefined") return;
+
+    const greetedKey = "__semmy_greeted";
+    if (sessionStorage.getItem(greetedKey)) return;
+
+    const timer = setTimeout(() => {
+      sessionStorage.setItem(greetedKey, "1");
+      setPulseTrigger((prev) => prev + 1);
+      showReaction(AUTO_GREETING, 3600, true);
+    }, 1100);
+
+    return () => clearTimeout(timer);
+  }, [pathname, isSiteLoaded, isAssistantOpen, showReaction]);
+
+  // Contextual reaction when visitor scrolls & explores sections (with strict 22s cooldown, once per section)
+  useEffect(() => {
+    if (pathname !== "/" || !isSiteLoaded || isAssistantOpen) return;
+    if (typeof IntersectionObserver === "undefined") return;
+
+    const sectionIds = [
+      "work",
+      "experience",
+      "github",
+      "stack",
+      "freelance",
+      "contact",
+    ];
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const id = entry.target.id;
+          if (!id || seenSectionsRef.current.has(id)) continue;
+
+          seenSectionsRef.current.add(id);
+          const now = Date.now();
+          // Respect cooldown so we never interrupt constantly
+          if (now - lastUnpromptedAtRef.current < 22000) continue;
+
+          const reaction = getSectionReaction(id);
+          if (reaction) {
+            showReaction(reaction, 3000, true);
+            break;
+          }
+        }
+      },
+      { threshold: 0.45 }
+    );
+
+    const elements = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [pathname, isSiteLoaded, isAssistantOpen, showReaction]);
+
+  // Subtle reaction when visitor clicks links/projects outside Semmy (respects 28s cooldown)
+  useEffect(() => {
+    if (!VALID_PAGES.includes(pathname) || !isSiteLoaded || isAssistantOpen) return;
+
+    const handlePageClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (target.closest("[data-orb-container]")) return;
+      const interactive = target.closest("a, button");
+      if (!interactive) return;
+
+      const now = Date.now();
+      if (now - lastUnpromptedAtRef.current < 28000) return;
+
+      // Occasional playful nod/reaction (~35% chance when cooldown passed)
+      if (Math.random() < 0.35) {
+        setMood("curious");
+        setTimeout(() => setMood("neutral"), 2000);
+      }
+    };
+
+    window.addEventListener("click", handlePageClick, { passive: true });
+    return () => window.removeEventListener("click", handlePageClick);
+  }, [pathname, isSiteLoaded, isAssistantOpen]);
+
+  // Occasional unprompted funny remarks & mood changes while idle (every 45–75s, respects cooldown)
+  useEffect(() => {
+    if (!VALID_PAGES.includes(pathname) || !isSiteLoaded || isAssistantOpen) return;
+
+    const delay = 45000 + Math.random() * 30000;
+    const timer = setTimeout(() => {
+      const now = Date.now();
+      if (now - lastUnpromptedAtRef.current >= 28000) {
+        showReaction(getRandomIdleRemark(costume), 3200, true);
+      }
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [pathname, isSiteLoaded, isAssistantOpen, costume, showReaction]);
+
+  // Spin around and dress up mid-spin (~260ms of 620ms 3D spin)
+  const spinIntoCostume = useCallback(
+    (nextCostume: SemmyCostumeId, announce = false) => {
+      setSpinTrigger((prev) => prev + 1);
+      if (swapTimeoutRef.current) clearTimeout(swapTimeoutRef.current);
+      swapTimeoutRef.current = setTimeout(() => {
+        setCostume(nextCostume);
+        if (announce) {
+          const text =
+            nextCostume === "default"
+              ? "Back to cozy muffler mode."
+              : `${COSTUME_LABELS[nextCostume]} mode!`;
+          showReaction({ text, mood: "excited" }, 2400, true);
+        }
+      }, 260);
+    },
+    [showReaction]
+  );
+
+  // Keep default muffler Semmy ("default") shown MOST of the time:
+  // - If wearing one of the 9 costumes while idle, return to "default" after 25–40s
+  // - If in "default" while idle, only rarely (every 120–180s) try a random costume briefly
+  useEffect(() => {
+    const isValid = VALID_PAGES.includes(pathname);
+    if (!isValid || !isSiteLoaded || isAssistantOpen) return;
+
+    const isDefault = costume === "default";
+    const delay = isDefault
+      ? 120000 + Math.random() * 60000
+      : 25000 + Math.random() * 15000;
+
+    const timer = setTimeout(() => {
+      const next: SemmyCostumeId = isDefault
+        ? pickRandomCostume([...IMAGE_COSTUMES], costume)
+        : "default";
+      spinIntoCostume(next, true);
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [pathname, isSiteLoaded, isAssistantOpen, costume, spinIntoCostume]);
+
+  // Shared close handler: grows Semmy back to full size, spins 360°, and dresses up in a random costume
+  const closeAssistant = useCallback(() => {
+    setIsAssistantOpen(false);
+    setMood("neutral");
+    const next = pickRandomCostume([...IMAGE_COSTUMES], costume);
+    spinIntoCostume(next, false);
+  }, [costume, spinIntoCostume]);
+
+  // Double click: when opening, Semmy simply shrinks down; when closing, Semmy grows back, spins, and changes costume
   const handleDoubleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setIsAssistantOpen((prev) => !prev);
+    if (clickDelayRef.current) {
+      clearTimeout(clickDelayRef.current);
+      clickDelayRef.current = null;
+    }
+    if (quipTimeoutRef.current) clearTimeout(quipTimeoutRef.current);
+    setQuip(null);
+
+    if (!isAssistantOpen) {
+      setMood("happy");
+      setIsAssistantOpen(true);
+    } else {
+      closeAssistant();
+    }
   };
 
-  // Single click: subtle spin / pulse boost only, NO text bubble
+  // Single click: brief delay so double-click stays crisp, then hop + local reaction bubble
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setPulseTrigger((prev) => prev + 1);
+    if (clickDelayRef.current) clearTimeout(clickDelayRef.current);
+
+    clickDelayRef.current = setTimeout(() => {
+      setPulseTrigger((prev) => prev + 1);
+      if (!isAssistantOpen) {
+        showReaction(getClickReaction(costume), 2800, false);
+      }
+    }, 200);
   };
 
   // Only render on valid website screens, once loader is complete
@@ -67,44 +295,72 @@ export default function GlobalOrb() {
 
   return (
     <>
-      {/* AI Assistant Modal Window (Opens upwards directly above the Orb) */}
+      {/* AI Assistant Modal Window (Opens upwards directly above Semmy) */}
       <OrbAssistant
         isOpen={isAssistantOpen}
-        onClose={() => setIsAssistantOpen(false)}
+        onClose={closeAssistant}
       />
 
-      {/* Main Orb Container:
-          1. hidden on small screens (< sm), desktop only (sm:block) as requested
-          2. Fixed at bottom right with rock-solid coordinates so hover never moves the orb
-          3. data-orb-container attribute for CSS loader suppression
-      */}
+      {/* Main Semmy Mascot Container (Desktop sm+ fixed bottom-right, lifted slightly so hover text never clips) */}
       <div
         data-orb-container
-        className="hidden sm:block fixed z-[120] bottom-8 right-6 sm:bottom-9 sm:right-7 select-none"
-        aria-label="Interactive Three.js Plasma Orb"
+        className="hidden sm:block fixed z-[120] bottom-10 right-6 sm:bottom-12 sm:right-7 select-none"
+        aria-label="Interactive Portfolio Companion"
       >
         <div className="relative">
-          {/* Interactive Orb Canvas Button: Fixed 76x76 geometry, never shifts */}
+          {/* Upper-left Speech Popup with dark portfolio theme */}
+          <AnimatePresence>
+            {quip && !isAssistantOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: 6, scale: 0.92 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 4, scale: 0.94 }}
+                transition={{ duration: 0.18, ease: "easeOut" }}
+                className="absolute bottom-[74%] right-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#0E0E0E] border border-white/[0.12] text-xs font-sans text-[#EDEDEA] whitespace-nowrap shadow-[0_12px_28px_rgba(0,0,0,0.75)] pointer-events-none"
+              >
+                {quip}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Interactive Mascot Button (No Semmy name in tooltip) */}
           <button
             type="button"
             onClick={handleClick}
             onDoubleClick={handleDoubleClick}
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)}
-            className="relative pointer-events-auto cursor-pointer p-0 bg-transparent border-0 rounded-full focus:outline-none block active:scale-95 transition-transform duration-150"
-            aria-label={isAssistantOpen ? "Close Assistant" : "Interact with Orb"}
-            title="Click to spin, double-click to chat"
+            onMouseEnter={() => {
+              setIsHovered(true);
+              if (!isAssistantOpen) {
+                const now = Date.now();
+                if (now - lastHoverReactAtRef.current >= 2800) {
+                  lastHoverReactAtRef.current = now;
+                  setPulseTrigger((prev) => prev + 1);
+                  showReaction(getClickReaction(costume), 2600, false);
+                } else if (mood === "neutral") {
+                  setMood("curious");
+                }
+              }
+            }}
+            onMouseLeave={() => {
+              setIsHovered(false);
+              if (!quip) setMood("neutral");
+            }}
+            className="relative pointer-events-auto cursor-pointer p-0 bg-transparent border-0 rounded-2xl focus:outline-none block active:scale-95 transition-transform duration-150"
+            aria-label={isAssistantOpen ? "Close Assistant" : "Double-click to talk"}
+            title=""
           >
-            {/* Three.js + Custom GLSL Raymarched Plasma Orb (100% pure code, zero images) */}
-            <OrbCanvas
-              size={76}
+            <SemicolonMascot
+              size={72}
               isHovered={isHovered}
               pulseTrigger={pulseTrigger}
+              spinTrigger={spinTrigger}
+              isChatOpen={isAssistantOpen}
+              costume={costume}
+              mood={mood}
             />
           </button>
 
-          {/* Cursive Handwriting Label: Absolutely positioned directly below the orb
-              so the orb maintains its exact fixed position without jumping upward on hover */}
+          {/* Single-Row Hover Label: Shows "{Costume} Semmy · double click to talk" when in costume, or "double click to talk" in default */}
           <AnimatePresence>
             {isHovered && !isAssistantOpen && (
               <motion.span
@@ -112,9 +368,18 @@ export default function GlobalOrb() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16 }}
-                className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 font-handwriting text-base sm:text-lg text-[#8A8A85] tracking-wide select-none whitespace-nowrap pointer-events-none"
+                className="absolute top-full right-0 mt-1 font-handwriting text-xs sm:text-base text-[#8A8A85] tracking-wide select-none whitespace-nowrap pointer-events-none"
               >
-                double click to talk
+                {costume !== "default" ? (
+                  <>
+                    <span className="font-handwriting text-[#EDEDEA]/85">
+                      {COSTUME_LABELS[costume]}
+                    </span>
+                    {" · double click to talk"}
+                  </>
+                ) : (
+                  "double click to talk"
+                )}
               </motion.span>
             )}
           </AnimatePresence>
