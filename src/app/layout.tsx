@@ -9,9 +9,9 @@ export const metadata: Metadata = {
   },
   description: "Personal portfolio of Adarsh Verma",
   icons: {
-    icon: "/favicon.png",
-    shortcut: "/favicon.png",
-    apple: "/favicon.png",
+    icon: "/semicolon.png",
+    shortcut: "/semicolon.png",
+    apple: "/semicolon.png",
   },
 };
 

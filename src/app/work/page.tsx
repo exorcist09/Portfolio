@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Github, FileText } from "lucide-react";
 import { projects, Project } from "@/data/projects";
+import SkillIcon, { getTechIconSlug } from "@/components/SkillIcon";
 
 export default function WorkPage() {
   const router = useRouter();
@@ -79,13 +80,19 @@ export default function WorkPage() {
                     </p>
 
                     {project.techStack && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
+                      <div className="flex flex-wrap items-center gap-3.5 pt-2">
                         {project.techStack.map((tech) => (
                           <span
                             key={tech}
-                            className="text-[11px] font-sans px-2.5 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[#8A8A85] tracking-normal"
+                            title={tech}
+                            aria-label={tech}
+                            className="inline-flex items-center justify-center opacity-45 group-hover:opacity-75 transition-opacity"
                           >
-                            {tech}
+                            <SkillIcon
+                              slug={getTechIconSlug(tech)}
+                              name={tech}
+                              className="w-3.5 h-3.5"
+                            />
                           </span>
                         ))}
                       </div>

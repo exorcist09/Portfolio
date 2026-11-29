@@ -2,6 +2,46 @@
 
 import React from "react";
 
+const TECH_SLUG_MAP: Record<string, string> = {
+  "next.js": "nextdotjs",
+  "node.js": "nodedotjs",
+  postgresql: "postgresql",
+  aws: "aws",
+  docker: "docker",
+  redis: "redis",
+  "spring boot": "springboot",
+  python: "python",
+  langgraph: "langchain",
+  "openai / claude": "openai",
+  openai: "openai",
+  mysql: "mysql",
+  jpa: "hibernate",
+  git: "git",
+  "react.js": "react",
+  "express.js": "express",
+  playwright: "playwright",
+  websockets: "websockets",
+  zustand: "zustand",
+  mongodb: "mongodb",
+  "django/drf": "django",
+  celery: "celery",
+  pandas: "pandas",
+  "tailwind css": "tailwindcss",
+  tailwindcss: "tailwindcss",
+  localization: "i18next",
+  redux: "redux",
+  mui: "mui",
+  sass: "sass",
+  numpy: "numpy",
+  "scikit-learn": "scikitlearn",
+  "jupyter notebook": "jupyter",
+};
+
+export function getTechIconSlug(tech: string): string {
+  const key = tech.toLowerCase().trim();
+  return TECH_SLUG_MAP[key] ?? key.replace(/[^a-z0-9]/g, "");
+}
+
 interface SkillIconProps {
   slug?: string;
   name?: string;

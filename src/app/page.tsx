@@ -6,6 +6,7 @@ import TopBar from "@/components/TopBar";
 import Hero from "@/components/Hero";
 import Work from "@/components/Work";
 import Experience from "@/components/Experience";
+import GitHubActivity from "@/components/GitHubActivity";
 import Stack from "@/components/Stack";
 import Freelance from "@/components/Freelance";
 import Contact from "@/components/Contact";
@@ -46,7 +47,13 @@ export default function Home() {
           {/* Dotted Grid Matrix Divider - Visible on big screen as earlier & on mobile */}
           <SectionDivider />
 
-          {/* Section 4: Skills / Stack */}
+          {/* Section 4: GitHub Activity */}
+          <GitHubActivity />
+
+          {/* Dotted Grid Matrix Divider - Visible on big screen as earlier & on mobile */}
+          <SectionDivider />
+
+          {/* Section 5: Skills / Stack */}
           <Stack />
 
           {/* Dotted Grid Matrix Divider - Visible on big screen as earlier & on mobile */}
