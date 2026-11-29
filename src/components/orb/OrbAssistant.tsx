@@ -19,7 +19,8 @@ interface ChatMessage {
 
 const INITIAL_PROMPTS = [
   "Which project should I start with?",
-  "What's Adarsh's background?",
+  "What's Adarsh's background & experience?",
+  "What's his core tech stack?",
   "How do I book a call with Adarsh?",
 ];
 
@@ -42,7 +43,7 @@ function MarkdownText({ text }: { text: string }) {
       if (match[2]) {
         // **bold**
         parts.push(
-          <strong key={key++} className="font-semibold text-white">
+          <strong key={key++} className="font-Semmybold text-white">
             {match[2]}
           </strong>
         );
@@ -85,7 +86,7 @@ function MarkdownText({ text }: { text: string }) {
   };
 
   return (
-    <div className="space-y-1.5 leading-relaxed text-[13.5px] text-[#EDEDEA]">
+    <div className="space-y-1.5 leading-relaxed text-xs sm:text-[12.5px] text-[#EDEDEA]">
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) {
@@ -97,7 +98,7 @@ function MarkdownText({ text }: { text: string }) {
           const content = trimmed.replace(/^(\*|-)\s+/, "");
           return (
             <div key={idx} className="flex items-start gap-2 pl-0.5">
-              <span className="inline-block h-1.5 w-1.5 rounded-full mt-2 shrink-0 bg-white/60" />
+              <span className="inline-block h-1 w-1 rounded-full mt-2 shrink-0 bg-white/60" />
               <span className="flex-1">{parseInline(content)}</span>
             </div>
           );
@@ -384,29 +385,34 @@ export default function OrbAssistant({ isOpen, onClose }: OrbAssistantProps) {
           aria-modal="true"
           aria-label="Portfolio AI Assistant"
         >
-          {/* Backdrop: blurred and darkened ONLY on small screen (< sm), completely transparent & unblurred on big screen */}
+          {/* Backdrop: completely opaque dark scrim on small screen (no blur), transparent on desktop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm sm:bg-transparent sm:backdrop-blur-none pointer-events-auto cursor-pointer z-0 touch-none"
+            className="fixed inset-0 bg-black/85 sm:bg-transparent pointer-events-auto cursor-pointer z-0 touch-none"
             aria-label="Close assistant backdrop"
           />
 
           {/* Modal Wrapper holding Close button outside above + Chatbox card */}
-          <div className="relative z-10 flex flex-col items-end pointer-events-auto w-full max-w-[360px] sm:w-[360px]">
-            {/* Header Action Buttons: Rotate Reset button (appears only when chat happened) + Close Button */}
-            <div className="w-full flex justify-end items-center gap-2 mb-2.5 sm:mb-2">
+          <div className="relative z-10 flex flex-col items-end pointer-events-auto w-full max-w-[350px] sm:w-[350px]">
+            {/* Header Action Buttons: Exit immediately with fast fade/scale */}
+            <motion.div
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.88, transition: { duration: 0.08 } }}
+              className="w-full flex justify-end items-center gap-2 mb-2.5 sm:mb-2"
+            >
               {messages.length > 0 && (
                 <button
                   type="button"
                   onClick={handleReset}
                   aria-label="Reset chat"
                   title="Reset conversation"
-                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#20212a]/85 hover:bg-[#2c2d38]/95 text-[#A1A1AA] hover:text-white backdrop-blur-xl shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group border-0"
+                  className="w-8 h-8 rounded-full bg-[#0E0E0E] hover:bg-[#171717] text-[#8A8A85] hover:text-[#EDEDEA] border border-white/[0.1] hover:border-white/20 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2] group-hover:-rotate-90 transition-transform duration-200" />
+                  <RotateCcw className="w-3.5 h-3.5 stroke-[2] group-hover:-rotate-90 transition-transform duration-200" />
                 </button>
               )}
               <button
@@ -414,52 +420,52 @@ export default function OrbAssistant({ isOpen, onClose }: OrbAssistantProps) {
                 onClick={onClose}
                 aria-label="Close assistant"
                 title="Close (Esc)"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#20212a]/85 hover:bg-[#2c2d38]/95 text-[#EDEDEA] hover:text-white backdrop-blur-xl shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group border-0"
+                className="w-8 h-8 rounded-full bg-[#0E0E0E] hover:bg-[#171717] text-[#EDEDEA] hover:text-white border border-white/[0.1] hover:border-white/20 shadow-lg flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer group"
               >
-                <X className="w-4 h-4 stroke-[2.2] group-hover:rotate-90 transition-transform duration-200" />
+                <X className="w-3.5 h-3.5 stroke-[2.2] group-hover:rotate-90 transition-transform duration-200" />
               </button>
-            </div>
+            </motion.div>
 
-            {/* Chatbox Card: Refined dark graphite glass, clearly visible against black page background */}
+            {/* Chatbox Card: 100% opaque neutral black/charcoal (#0E0E0E), zero blur, no blue tint */}
             <motion.div
               initial={{ opacity: 0, scale: 0.94, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 14 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10, transition: { duration: 0.14 } }}
               transition={{ type: "spring", stiffness: 400, damping: 28 }}
-              className="relative w-full h-[510px] max-h-[82vh] sm:max-h-[76vh] rounded-[24px] bg-gradient-to-b from-[#20212a]/90 via-[#16171f]/88 to-[#101116]/92 backdrop-blur-2xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9),0_0_40px_rgba(255,255,255,0.04)] flex flex-col text-left font-sans overflow-hidden select-text border-0"
+              style={{ backgroundColor: "#0E0E0E" }}
+              className="relative w-full h-[490px] max-h-[82vh] sm:max-h-[76vh] rounded-[22px] bg-[#0E0E0E] border-0 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.98)] flex flex-col text-left font-sans overflow-hidden select-text"
             >
               {/* Single Unified Scrollable Content Area */}
               <div
                 ref={scrollableContentRef}
-                className="p-5 sm:p-6 flex-1 overflow-y-auto chat-scroll flex flex-col overscroll-contain"
+                className="p-5 flex-1 overflow-y-auto chat-scroll flex flex-col overscroll-contain"
               >
                 {/* Initial View: Static greeting & prompts when no messages have been sent */}
                 {messages.length === 0 ? (
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
                       {/* Bold Header */}
-                      <h2 className="text-xl sm:text-[22px] font-bold text-white tracking-tight">
-                        HI, I&apos;m Orb.
+                      <h2 className="text-base sm:text-[17px] font-bold text-[#EDEDEA] tracking-tight">
+                        Hi, I&apos;m Semmy<span className="text-[11px] ml-1">colon</span>
                       </h2>
 
-                      {/* Clean Intro Paragraph (No typewriter delay) */}
-                      <p className="text-[13px] sm:text-[13.5px] text-[#A1A1AA] leading-relaxed mt-2.5">
-                        I know my way around Adarsh&apos;s work. Ask me about his
-                        projects, skills, or how he brings ideas to life with code.
-                        I can point you in the right direction.
+                      {/* Clean Intro Paragraph */}
+                      <p className="text-xs sm:text-[12.5px] text-[#8A8A85] leading-relaxed mt-2">
+                        I&apos;m Adarsh&apos;s portfolio companion. Ask me about his
+                        projects, skills, experience, or how to get in touch.
                       </p>
                     </div>
 
                     {/* Initial Suggested Prompts */}
-                    <div className="pt-6 space-y-3">
+                    <div className="pt-5 space-y-2.5">
                       {INITIAL_PROMPTS.map((prompt, idx) => (
                         <button
                           key={idx}
                           type="button"
                           onClick={() => handleSend(prompt, true)}
-                          className="w-full text-left flex items-start gap-3 text-[13.5px] text-[#E4E4E7] hover:text-white transition-colors cursor-pointer group py-0.5"
+                          className="w-full text-left flex items-start gap-2.5 text-xs sm:text-[12.5px] text-[#EDEDEA]/90 hover:text-white transition-colors cursor-pointer group py-0.5"
                         >
-                          <span className="text-[#71717A] group-hover:text-white transition-colors text-base leading-none select-none">
+                          <span className="text-[#8A8A85] group-hover:text-[var(--accent)] transition-colors text-sm leading-none select-none">
                             ↳
                           </span>
                           <span className="font-medium leading-snug">
@@ -471,36 +477,36 @@ export default function OrbAssistant({ isOpen, onClose }: OrbAssistantProps) {
                   </div>
                 ) : (
                   /* Active Conversation Thread View */
-                  <div className="space-y-4">
+                  <div className="space-y-3.5">
                     {messages.map((m, idx) => (
                       <div key={m.id || idx}>
                         {m.sender === "user" ? (
-                          /* User Question: Glassy Dark Pill on the Right */
+                          /* User Question: Solid dark pill on the right */
                           <div className="flex justify-end pt-1">
-                            <div className="max-w-[88%] text-[13px] sm:text-[13.5px] font-medium leading-relaxed bg-white/[0.08] backdrop-blur-md text-white rounded-2xl px-4 py-2 shadow-sm">
+                            <div className="max-w-[88%] text-xs sm:text-[12.5px] font-medium leading-relaxed bg-[#171717] border border-white/[0.08] text-[#EDEDEA] rounded-2xl px-3.5 py-2 shadow-sm">
                               {m.text}
                             </div>
                           </div>
                         ) : (
-                          /* Orb Response: Clean prose directly on card background */
-                          <div className="pt-2 text-left">
+                          /* Semmy Response: Clean prose directly on opaque card background */
+                          <div className="pt-1.5 text-left">
                             <MarkdownText text={m.text} />
 
                             {/* Divider & Keep Exploring Suggestions (Only rendered if followUps exist) */}
                             {m.followUps && m.followUps.length > 0 && (
-                              <div className="mt-4 pt-3.5 border-t border-white/[0.08]">
-                                <p className="text-[12px] font-medium text-[#71717A] mb-2.5 select-none">
+                              <div className="mt-3.5 pt-3 border-t border-white/[0.08]">
+                                <p className="text-[11px] font-medium text-[#8A8A85] mb-2 select-none">
                                   Keep exploring
                                 </p>
-                                <div className="space-y-2.5">
+                                <div className="space-y-2">
                                   {m.followUps.map((fu, fIdx) => (
                                     <button
                                       key={fIdx}
                                       type="button"
                                       onClick={() => handleSend(fu, true)}
-                                      className="w-full text-left flex items-start gap-2.5 text-[13px] text-[#EDEDEA] hover:text-white transition-colors cursor-pointer group py-0.5"
+                                      className="w-full text-left flex items-start gap-2 text-xs text-[#EDEDEA]/90 hover:text-white transition-colors cursor-pointer group py-0.5"
                                     >
-                                      <span className="text-[#71717A] group-hover:text-white transition-colors text-sm leading-none select-none">
+                                      <span className="text-[#8A8A85] group-hover:text-[var(--accent)] transition-colors text-sm leading-none select-none">
                                         ↳
                                       </span>
                                       <span className="font-medium leading-snug">
@@ -518,12 +524,21 @@ export default function OrbAssistant({ isOpen, onClose }: OrbAssistantProps) {
 
                     {/* Loading / Thinking Indicator */}
                     {isLoading && (
-                      <div className="pt-2 text-left flex items-center gap-2 text-[#A1A1AA] text-xs">
-                        <span>Orb is thinking</span>
+                      <div className="pt-1.5 text-left flex items-center gap-2 text-[#8A8A85] text-[11px]">
+                        <span>Semmy is thinking</span>
                         <span className="flex gap-1 items-center">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white/70 animate-bounce [animation-delay:-0.3s]" />
-                          <span className="h-1.5 w-1.5 rounded-full bg-white/70 animate-bounce [animation-delay:-0.15s]" />
-                          <span className="h-1.5 w-1.5 rounded-full bg-white/70 animate-bounce" />
+                          <span
+                            className="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.3s]"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          />
+                          <span
+                            className="h-1 w-1 rounded-full animate-bounce [animation-delay:-0.15s]"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          />
+                          <span
+                            className="h-1 w-1 rounded-full animate-bounce"
+                            style={{ backgroundColor: "var(--accent)" }}
+                          />
                         </span>
                       </div>
                     )}
@@ -531,29 +546,34 @@ export default function OrbAssistant({ isOpen, onClose }: OrbAssistantProps) {
                 )}
               </div>
 
-              {/* Fixed Bottom Input Bar: Gradient continues seamlessly through the footer */}
-              <div className="p-3 sm:p-4 pt-1.5 bg-transparent shrink-0">
+              {/* Fixed Bottom Input Bar */}
+              <div className="p-3 sm:p-3.5 pt-1 bg-[#0E0E0E] shrink-0">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
                     handleSend(input, false);
                   }}
-                  className="w-full rounded-full bg-gradient-to-b from-white/[0.08] to-white/[0.04] hover:from-white/[0.11] hover:to-white/[0.06] backdrop-blur-md p-1.5 pl-3.5 pr-1.5 flex items-center justify-between gap-2 focus-within:from-white/[0.13] focus-within:to-white/[0.08] transition-all"
+                  className="w-full rounded-full bg-[#151515] hover:bg-[#191919] border border-white/[0.12] focus-within:border-white/25 p-1 pl-3.5 pr-1 flex items-center justify-between gap-2 transition-all"
                 >
                   <input
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask Orb about Adarsh's work..."
+                    placeholder="Ask Semmy about Adarsh's work..."
                     disabled={isLoading}
-                    className="w-full bg-transparent text-[13px] text-[#EDEDEA] placeholder:text-[#71717A] focus:outline-none disabled:opacity-50"
+                    className="w-full bg-transparent text-xs text-[#EDEDEA] placeholder:text-[#8A8A85]/70 focus:outline-none disabled:opacity-50"
                   />
 
                   {/* Send Button */}
                   <button
                     type="submit"
                     disabled={!input.trim() || isLoading}
-                    className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/25 disabled:opacity-25 text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+                    style={
+                      input.trim() && !isLoading
+                        ? { backgroundColor: "var(--accent)" }
+                        : undefined
+                    }
+                    className="w-7 h-7 rounded-full bg-[#222222] disabled:opacity-40 text-white flex items-center justify-center transition-all cursor-pointer shrink-0 hover:brightness-110"
                     aria-label="Send query"
                   >
                     <ArrowUp className="w-3.5 h-3.5" />

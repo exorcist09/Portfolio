@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, FileDown, Clock, Cloud, Mail, Circle } from "lucide-react";
+import { Calendar, Mail, Circle, Github, Linkedin, FileText } from "lucide-react";
 import { siteContent } from "@/data/content";
 import { avatarBase64 } from "@/data/avatarBase64";
 import OrbAssistant from "./orb/OrbAssistant";
@@ -76,7 +77,7 @@ export default function Hero() {
       >
         {/* Avatar & Profile */}
         <div
-          className="relative w-16 h-16 rounded-[18px] overflow-hidden border border-white/10 shadow-lg bg-[#141414] select-none"
+          className="relative w-16 h-16 rounded-xl overflow-hidden border border-white/10 shadow-lg bg-[#141414] select-none"
           onContextMenu={(e) => e.preventDefault()}
         >
           {/* CSS Background div using inlined Base64 (Zero network requests, no 'Open in new tab' context menu) */}
@@ -119,44 +120,88 @@ export default function Hero() {
           {siteContent.bioParagraph2}
         </p>
 
-        {/* Action Buttons: Contact (accent filled pill, unfilled mail icon) + Resume */}
-        <div className="pt-2 flex flex-wrap items-center gap-3">
-          <a
-            href="#contact"
+        {/* Action Buttons: Book an intro call + Send an email */}
+        <div className="pt-1 flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/work-together?from=home"
             style={{
               backgroundColor: "var(--accent)",
               borderColor: "var(--accent)",
               boxShadow: "0 4px 14px var(--accent-glow)",
             }}
-            className="group inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold text-white transition-all cursor-pointer  hover:scale-[1.02] active:scale-[0.98] border"
-            aria-label="Contact Adarsh"
+            className="group inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold text-white transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98] border"
+            aria-label="Book an intro call"
           >
-            <Mail className="w-3.5 h-3.5 text-white stroke-current stroke-[2] fill-none" />
-            <span>Contact</span>
+            <Calendar className="w-3.5 h-3.5 text-white stroke-current stroke-[2] fill-none" />
+            <span>Book an intro call</span>
+          </Link>
+
+          <a
+            href={`mailto:${siteContent.email}`}
+            className="group inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.98]"
+            aria-label="Send an email"
+            title="Send an email"
+          >
+            <Mail className="w-3.5 h-3.5 stroke-[1.8]" />
+            <span>Send an email</span>
           </a>
 
-          <button
-            type="button"
-            onClick={() => setIsResumeOpen(true)}
-            className="group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs sm:text-sm font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm hover:scale-[1.02] active:scale-[0.98]"
-            aria-label="View Resume"
-            title="View Resume"
-          >
-            <FileDown className="w-4 h-4 stroke-[1.8]" />
-            <span>Resume</span>
-          </button>
-
-          {/* Mobile Only: Chat button next to Resume (opens AI assistant modal) */}
+          {/* Mobile Only: Chat button (opens AI assistant modal) */}
           <button
             type="button"
             onClick={() => setIsAgentOpen(true)}
-            className="sm:hidden group inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+            className="sm:hidden group inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm active:scale-[0.98]"
             aria-label="Chat with AI Agent"
             title="Chat with AI Agent"
           >
             <Circle className="w-2.5 h-2.5 fill-white text-white shrink-0" />
             <span>Chat</span>
           </button>
+        </div>
+
+        {/* Links Row */}
+        <div className="pt-1 space-y-2.5">
+          <p className="text-xs sm:text-sm text-[#8A8A85]">
+            More of me, <span className="font-semibold text-[#EDEDEA]">here</span>
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={siteContent.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] hover:border-white/[0.18] text-xs font-medium text-[#C8C8C4] hover:text-white transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+              aria-label="GitHub"
+              title="GitHub"
+            >
+              <Github className="w-3.5 h-3.5 stroke-[1.9]" />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
+
+            <a
+              href={siteContent.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] hover:border-white/[0.18] text-xs font-medium text-[#C8C8C4] hover:text-white transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+              aria-label="LinkedIn"
+              title="LinkedIn"
+            >
+              <Linkedin className="w-3.5 h-3.5 stroke-[1.9]" />
+              <span className="hidden sm:inline">LinkedIn</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => setIsResumeOpen(true)}
+              
+              className="inline-flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] hover:border-white/[0.18] text-xs font-medium text-[#C8C8C4] hover:text-white transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
+              aria-label="View Resume"
+              title="Resume"
+            >
+              <FileText className="w-3.5 h-3.5 stroke-[1.9]" />
+              <span className="hidden sm:inline">Resume</span>
+            </button>
+          </div>
         </div>
       </motion.div>
 

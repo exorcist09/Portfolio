@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { ArrowUpRight, Github } from "lucide-react";
 import { projects } from "@/data/projects";
 import FolderCard from "./FolderCard";
+import SkillIcon, { getTechIconSlug } from "./SkillIcon";
 
 export default function Work() {
   const featuredProjects = projects.filter((p) => p.featured).slice(0, 2);
@@ -61,16 +62,17 @@ export default function Work() {
                     </p>
                   </div>
 
-                  {/* Tech stack used below the name */}
+                  {/* Tech stack icons below the name */}
                   {project.techStack && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <div className="flex flex-wrap items-center gap-3.5 pt-1.5">
                       {project.techStack.map((tech) => (
-                        <span
+                        <SkillIcon
                           key={tech}
-                          className="text-[11px] font-sans px-2.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[#8A8A85] tracking-normal"
-                        >
-                          {tech}
-                        </span>
+                          slug={getTechIconSlug(tech)}
+                          name={tech}
+                          title={tech}
+                          className="w-3.5 h-3.5 opacity-45 group-hover:opacity-75 transition-opacity"
+                        />
                       ))}
                     </div>
                   )}

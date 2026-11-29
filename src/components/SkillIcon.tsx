@@ -1,19 +1,68 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
+
+const TECH_SLUG_MAP: Record<string, string> = {
+  "next.js": "nextdotjs",
+  "node.js": "nodedotjs",
+  postgresql: "postgresql",
+  aws: "aws",
+  docker: "docker",
+  redis: "redis",
+  "spring boot": "springboot",
+  python: "python",
+  langgraph: "langchain",
+  "openai / claude": "openai",
+  openai: "openai",
+  mysql: "mysql",
+  jpa: "hibernate",
+  git: "git",
+  "react.js": "react",
+  "express.js": "express",
+  playwright: "playwright",
+  websockets: "websockets",
+  zustand: "zustand",
+  mongodb: "mongodb",
+  "django/drf": "django",
+  celery: "celery",
+  pandas: "pandas",
+  "tailwind css": "tailwindcss",
+  tailwindcss: "tailwindcss",
+  localization: "i18next",
+  redux: "redux",
+  mui: "mui",
+  sass: "sass",
+  numpy: "numpy",
+  "scikit-learn": "scikitlearn",
+  "jupyter notebook": "jupyter",
+};
+
+export function getTechIconSlug(tech: string): string {
+  const key = tech.toLowerCase().trim();
+  return TECH_SLUG_MAP[key] ?? key.replace(/[^a-z0-9]/g, "");
+}
 
 interface SkillIconProps {
   slug?: string;
   name?: string;
   className?: string;
+  title?: string;
 }
 
 export default function SkillIcon({
   slug = "",
   name = "",
   className = "w-3.5 h-3.5",
+  title,
 }: SkillIconProps) {
+  const [imgStage, setImgStage] = useState<"primary" | "fallback" | "hidden">(
+    "primary"
+  );
   const normalized = slug.toLowerCase().trim();
+
+  if (imgStage === "hidden") {
+    return null;
+  }
 
   // 1. Cursor: local uploaded asset /cursor.png
   if (normalized === "cursor") {
@@ -21,8 +70,10 @@ export default function SkillIcon({
       <img
         src="/cursor.png"
         alt={name || "Cursor"}
+        title={title}
         className={`${className} object-contain shrink-0`}
         loading="lazy"
+        onError={() => setImgStage("hidden")}
       />
     );
   }
@@ -165,20 +216,49 @@ export default function SkillIcon({
     );
   }
 
+  // 10. pgvector: Vector-enhanced database icon
+  if (normalized === "pgvector") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`${className} text-white shrink-0`}
+        aria-label="pgvector"
+      >
+        <ellipse cx="12" cy="5" rx="8" ry="3" />
+        <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+        <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+      </svg>
+    );
+  }
+
   if (!normalized) {
     return <span className="w-1.5 h-1.5 rounded-full bg-white/40 shrink-0" />;
   }
 
-  // Default: SimpleIcons pure white SVG
+  // Default: SimpleIcons pure white SVG (hide completely if both primary & fallback fail)
+  const src =
+    imgStage === "primary"
+      ? `https://cdn.simpleicons.org/${normalized}/ffffff`
+      : `https://cdn.simpleicons.org/${normalized}`;
+
   return (
     <img
-      src={`https://cdn.simpleicons.org/${normalized}/ffffff`}
+      src={src}
       alt={name}
+      title={title}
       className={`${className} object-contain brightness-0 invert opacity-90 shrink-0`}
       loading="lazy"
-      onError={(e) => {
-        (e.target as HTMLImageElement).src = `https://cdn.simpleicons.org/${normalized}`;
-        (e.target as HTMLImageElement).classList.add("brightness-0", "invert");
+      onError={() => {
+        if (imgStage === "primary") {
+          setImgStage("fallback");
+        } else {
+          setImgStage("hidden");
+        }
       }}
     />
   );

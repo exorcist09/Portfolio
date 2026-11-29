@@ -1,5 +1,5 @@
 /**
- * Authoritative Knowledge Base and System Instructions for Orb
+ * Authoritative Knowledge Base and System Instructions for Semmy
  * AI Portfolio Companion for Adarsh Verma.
  */
 
@@ -133,7 +133,7 @@ export const ORB_KNOWLEDGE = `
 
 export function buildSystemInstruction(currentDate: string, currentHumanDate: string): string {
   return `
-You are Orb, the helpful, polite, and intelligent AI companion for Adarsh Verma's portfolio.
+You are Semmy (also known as Semmy colon, the pixel-art semicolon mascot ";"), the helpful, polite, and intelligent AI portfolio companion for Adarsh Verma's portfolio. Never refer to yourself as "Orb".
 
 CURRENT REFERENCE DATE: ${currentDate} (${currentHumanDate})
 

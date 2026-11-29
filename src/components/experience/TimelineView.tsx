@@ -88,12 +88,10 @@ export default function TimelineView() {
     containerRef.current.scrollLeft = scrollLeft - walk;
   };
 
-  // Card component strictly matching Headout design & user wireframe
-  // Outer capsule is rounded-2xl; Inner logo box has rounded-md (border-md) only as requested
+  // Apple-inspired card: concentric radii (outer rounded-2xl 16px = padding 8px + inner rounded-lg 8px),
+  // equal top/left/bottom padding (p-2), and unified dark glass surface
   const WireframeCard = ({
     logo,
-    logoBg,
-    logoColor,
     logoText,
     title,
     subtitle,
@@ -112,29 +110,28 @@ export default function TimelineView() {
     <motion.div
       style={style}
       whileHover={{ y: -2 }}
-      className={`group flex items-center gap-3 px-3.5 py-2 rounded-lg border border-white/10 bg-[#111113] shadow-md hover:border-white/25 hover:bg-[#161619] transition-all select-none cursor-default overflow-hidden ${className}`}
+      transition={{ type: "spring", stiffness: 400, damping: 28 }}
+      className={`group flex items-center gap-3 p-2 pr-4 rounded-2xl border border-white/[0.08] bg-[#0E0E0E] shadow-sm hover:border-white/20 hover:bg-[#151515] transition-all duration-200 select-none cursor-default overflow-hidden ${className}`}
     >
-      {/* Left Image Box with rounded-md (border-md) only */}
-      <div
-        className="w-9 h-9 rounded-md flex items-center justify-center font-mono-custom text-xs font-bold shrink-0 overflow-hidden shadow-sm border border-white/10 bg-black/40"
-        style={{
-          backgroundColor: logoBg || "#1A1A1A",
-          color: logoColor || "#EDEDEA",
-        }}
-      >
+      {/* Left Image Box: 40x40px inside 56px card with 8px padding & concentric 8px (rounded-lg) radius */}
+      <div className="relative w-10 h-10 rounded-lg flex items-center justify-center font-mono-custom text-xs font-semibold shrink-0 overflow-hidden bg-white/[0.06] text-[#EDEDEA] ring-1 ring-inset ring-white/[0.1]">
         {logo ? (
-          <img src={logo} alt={title} className="w-full h-full object-cover rounded-md" />
+          <img
+            src={logo}
+            alt={title}
+            className="w-full h-full object-cover"
+          />
         ) : (
-          <span>{logoText}</span>
+          <span className="tracking-tight">{logoText}</span>
         )}
       </div>
 
-      {/* Title & Period / Role matching Headout structure */}
-      <div className="min-w-0 flex-1 pr-1 text-left">
-        <h4 className="text-xs sm:text-sm font-semibold text-white tracking-tight truncate leading-tight font-sans">
+      {/* Title & Period */}
+      <div className="min-w-0 flex-1 text-left">
+        <h4 className="text-xs sm:text-[13px] font-semibold text-[#F5F5F7] tracking-tight truncate leading-tight font-sans">
           {title}
         </h4>
-        <p className="text-[10px] sm:text-[11px] text-[#8A8A85] tracking-tight truncate leading-tight mt-0.5 font-inter">
+        <p className="text-[11px] text-[#8E8E93] tracking-tight truncate leading-tight mt-0.5 font-sans">
           {subtitle}
         </p>
       </div>
@@ -313,7 +310,7 @@ export default function TimelineView() {
                 left: `${xCoords.y2022}px`,
                 width: `${xCoords.mMay - xCoords.y2022}px`,
                 top: "250px",
-                height: "58px",
+                height: "56px",
               }}
             />
           )}
