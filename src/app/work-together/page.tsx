@@ -143,7 +143,10 @@ export default function WorkTogetherPage() {
     const fetchSlots = async () => {
       setIsLoadingSlots(true);
       try {
-        const start = formatKey(year, month, 1);
+        const currentIST = getTodayIST();
+        const isCurrentMonth =
+          year === currentIST.year && month === currentIST.month;
+        const start = formatKey(year, month, isCurrentMonth ? currentIST.day : 1);
         const end = formatKey(year, month, daysInMonth);
         const res = await fetch(`/api/cal/slots?start=${start}&end=${end}`);
         const data = await res.json();

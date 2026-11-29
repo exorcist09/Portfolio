@@ -1,7 +1,32 @@
-export const CAL_EVENT_TYPE_ID = parseInt(
-  process.env.CAL_EVENT_TYPE_ID || "",
-  10
-);
+import { siteContent } from "@/data/content";
+
+function parseCalUrl(url?: string): { username: string; slug: string } {
+  try {
+    if (url) {
+      const parts = new URL(url).pathname.split("/").filter(Boolean);
+      if (parts.length >= 2) {
+        return { username: parts[0], slug: parts[1] };
+      }
+    }
+  } catch {
+    // Fall back to default link values
+  }
+  return { username: "adarsh-verma", slug: "intro" };
+}
+
+const defaultCalLink = parseCalUrl(siteContent.calUrl);
+
+export const CAL_USERNAME =
+  process.env.CAL_USERNAME?.trim() || defaultCalLink.username;
+
+export const CAL_EVENT_TYPE_SLUG =
+  process.env.CAL_EVENT_TYPE_SLUG?.trim() || defaultCalLink.slug;
+
+const parsedEventTypeId = parseInt(process.env.CAL_EVENT_TYPE_ID || "", 10);
+export const CAL_EVENT_TYPE_ID =
+  Number.isFinite(parsedEventTypeId) && parsedEventTypeId > 0
+    ? parsedEventTypeId
+    : null;
 
 export function getCalApiKey(overrideKey?: string): string {
   return (
@@ -40,6 +65,7 @@ export function formatSlotToTime(isoStr: string): string {
 
 /**
  * Fetch real availability slots from Cal.com API v2
+ * Supports either numeric CAL_EVENT_TYPE_ID or CAL_USERNAME + CAL_EVENT_TYPE_SLUG (from cal.com/adarsh-verma/intro)
  */
 export async function fetchCalSlots(
   startStr: string, // "YYYY-MM-DD"
@@ -52,10 +78,28 @@ export async function fetchCalSlots(
     return {};
   }
 
+  // Clamp start date so we never request slots starting in the past
+  const todayYmd = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  const effectiveStart = startStr < todayYmd ? todayYmd : startStr;
+  const effectiveEnd = endStr < effectiveStart ? effectiveStart : endStr;
+
   try {
-    const url = `https://api.cal.com/v2/slots?eventTypeId=${CAL_EVENT_TYPE_ID}&start=${encodeURIComponent(
-      startStr
-    )}&end=${encodeURIComponent(endStr)}&timeZone=Asia/Kolkata`;
+    const params = new URLSearchParams({
+      start: effectiveStart,
+      end: effectiveEnd,
+      timeZone: "Asia/Kolkata",
+    });
+
+    if (CAL_EVENT_TYPE_ID) {
+      params.set("eventTypeId", String(CAL_EVENT_TYPE_ID));
+    } else {
+      params.set("eventTypeSlug", CAL_EVENT_TYPE_SLUG);
+      params.set("username", CAL_USERNAME);
+    }
+
+    const url = `https://api.cal.com/v2/slots?${params.toString()}`;
 
     const res = await fetch(url, {
       method: "GET",
@@ -73,15 +117,21 @@ export async function fetchCalSlots(
     }
 
     const data = await res.json();
-    const rawMap = data?.data || {};
+    const rawMap = data?.data?.slots || data?.data || {};
     const slotsMap: CalSlotsMap = {};
 
     for (const [dateKey, slotList] of Object.entries(rawMap)) {
       if (Array.isArray(slotList)) {
-        slotsMap[dateKey] = slotList.map((s: any) => ({
-          start: s.start,
-          formatted: formatSlotToTime(s.start),
-        }));
+        slotsMap[dateKey] = slotList
+          .map((s: any) => {
+            const start = typeof s === "string" ? s : s?.start || s?.time;
+            if (!start) return null;
+            return {
+              start,
+              formatted: formatSlotToTime(start),
+            };
+          })
+          .filter((item): item is CalSlotItem => item !== null);
       }
     }
 
@@ -119,13 +169,18 @@ export async function createCalBooking(
     return {
       success: false,
       error:
-        "Cal.com API key is not configured. Add cal api to env to enable real-time booking.",
+        "Cal.com API key is not configured. Add CAL_API_KEY to .env to enable real-time booking.",
     };
   }
 
   try {
-    const payload = {
-      eventTypeId: CAL_EVENT_TYPE_ID,
+    const payload: Record<string, unknown> = {
+      ...(CAL_EVENT_TYPE_ID
+        ? { eventTypeId: CAL_EVENT_TYPE_ID }
+        : {
+            eventTypeSlug: CAL_EVENT_TYPE_SLUG,
+            username: CAL_USERNAME,
+          }),
       start: params.start,
       attendee: {
         name: params.name,
@@ -142,7 +197,7 @@ export async function createCalBooking(
       method: "POST",
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        "cal-api-version": "2026-05-01",
+        "cal-api-version": "2024-08-13",
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
@@ -167,7 +222,9 @@ export async function createCalBooking(
     const meetUrl =
       booking.meetingUrl ||
       booking.location ||
-      (booking.uid ? `https://app.cal.com/video/${booking.uid}` : "https://meet.google.com/new");
+      (booking.uid
+        ? `https://app.cal.com/video/${booking.uid}`
+        : "https://meet.google.com/new");
 
     return {
       success: true,
