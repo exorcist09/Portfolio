@@ -15,10 +15,17 @@ import {
   SemmyReaction,
   getClickReaction,
   getRandomIdleRemark,
+  getReturnGreeting,
   getSectionReaction,
 } from "./OrbQuotes";
 
 const VALID_PAGES = ["/", "/work", "/skills", "/work-together"];
+
+const ROUTE_COSTUME_POOLS: Record<string, SemmyCostumeId[]> = {
+  "/skills": ["coder", "robot"],
+  "/work": ["knight", "ninja"],
+  "/work-together": ["explorer", "knight"],
+};
 
 function pickRandomCostume(
   pool: SemmyCostumeId[],
@@ -57,7 +64,14 @@ export default function GlobalOrb() {
   const swapTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastUnpromptedAtRef = useRef<number>(0);
   const lastHoverReactAtRef = useRef<number>(0);
+  const lastRouteCostumeAtRef = useRef<number>(0);
+  const isReturningRef = useRef<boolean>(false);
+  const costumeRef = useRef<SemmyCostumeId>(costume);
   const seenSectionsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    costumeRef.current = costume;
+  }, [costume]);
 
   // Site loaded state: strictly false initially on "/" until loader completes
   const [isSiteLoaded, setIsSiteLoaded] = useState(() => {
@@ -134,10 +148,8 @@ export default function GlobalOrb() {
         setMood("neutral");
         setIsSemmyEnabled(false);
       } else {
-        // Re-enabled: load Default Semmy and replay the first-time 0.5s spin-up + greeting
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("__semmy_greeted");
-        }
+        // Re-enabled: load Default Semmy, replay 0.5s spin-up, and greet with a "welcome back" variation
+        isReturningRef.current = true;
         setCostume("default");
         setMood("neutral");
         setQuip(null);
@@ -168,7 +180,9 @@ export default function GlobalOrb() {
     return () => clearTimeout(timer);
   }, [pathname, isSiteLoaded, isSemmyEnabled, hasAppeared]);
 
-  // Automatic greeting right after the spin-up entrance finishes (once per session, zero AI/API calls)
+  // Greeting right after spin-up finishes:
+  // - First time: "Hey there! I'm Semmy — Adarsh's portfolio companion."
+  // - When turned back on: "Hi there, again!" / "Hello again!" variation
   useEffect(() => {
     if (
       !VALID_PAGES.includes(pathname) ||
@@ -181,12 +195,20 @@ export default function GlobalOrb() {
     if (typeof window === "undefined") return;
 
     const greetedKey = "__semmy_greeted";
-    if (sessionStorage.getItem(greetedKey)) return;
+    const isReturning = isReturningRef.current;
+    const alreadyGreeted = !!sessionStorage.getItem(greetedKey);
+
+    if (!isReturning && alreadyGreeted) return;
 
     const timer = setTimeout(() => {
-      sessionStorage.setItem(greetedKey, "1");
       setPulseTrigger((prev) => prev + 1);
-      showReaction(AUTO_GREETING, 3600, true);
+      if (isReturning) {
+        isReturningRef.current = false;
+        showReaction(getReturnGreeting(), 3200, true);
+      } else {
+        sessionStorage.setItem(greetedKey, "1");
+        showReaction(AUTO_GREETING, 3600, true);
+      }
     }, 700);
 
     return () => clearTimeout(timer);
@@ -294,6 +316,33 @@ export default function GlobalOrb() {
     },
     [showReaction]
   );
+
+  // Route-based costume changes (/skills -> Coder/Robot, /work -> Knight/Ninja, /work-together -> Explorer/Knight)
+  // Protected by a 1.5s dwell timer + 15s cooldown counter so rapid page switches don't trigger swaps
+  useEffect(() => {
+    const pool = ROUTE_COSTUME_POOLS[pathname];
+    if (!pool || !isSiteLoaded || !isSemmyEnabled || !hasAppeared || isAssistantOpen) {
+      return;
+    }
+
+    // If Semmy was just re-enabled, keep Default Semmy on arrival
+    if (isReturningRef.current) return;
+
+    const timer = setTimeout(() => {
+      if (isReturningRef.current) return;
+      const now = Date.now();
+      if (now - lastRouteCostumeAtRef.current < 15000) return;
+
+      const current = costumeRef.current;
+      if (pool.includes(current)) return;
+
+      const next = pickRandomCostume(pool, current);
+      lastRouteCostumeAtRef.current = now;
+      spinIntoCostume(next, true);
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [pathname, isSiteLoaded, isSemmyEnabled, hasAppeared, isAssistantOpen, spinIntoCostume]);
 
   // Keep default muffler Semmy ("default") shown MOST of the time:
   // - If wearing one of the 9 costumes while idle, return to "default" after 25–40s

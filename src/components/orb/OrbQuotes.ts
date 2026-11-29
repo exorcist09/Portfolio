@@ -15,6 +15,15 @@ export const AUTO_GREETING: SemmyReaction = {
   mood: "happy",
 };
 
+export const RETURN_GREETINGS: SemmyReaction[] = [
+  { text: "Hi there, again!", mood: "happy" },
+  { text: "Hello again!", mood: "excited" },
+  { text: "Missed me?", mood: "excited" },
+  { text: "Back again! Ready when you are.", mood: "happy" },
+  { text: "Hey again! What did I miss?", mood: "curious" },
+  { text: "And we're back! ;)", mood: "excited" },
+];
+
 export const SECTION_REACTIONS: Record<string, SemmyReaction[]> = {
   work: [
     { text: "work work work only", mood: "excited" },
@@ -38,7 +47,7 @@ export const SECTION_REACTIONS: Record<string, SemmyReaction[]> = {
   ],
   contact: [
     { text: "even better, schedule a call!", mood: "happy" },
-    { text: "Fun fact: pressing 'C' copies Adarsh's email.", mood: "curious" },
+    { text: "Fun fact: pressing 'Ctrl+C' copies Adarsh's email.", mood: "curious" },
   ],
 };
 
@@ -49,13 +58,15 @@ export const FUNNY_IDLE_REMARKS: SemmyReaction[] = [
   { text: "Still here, still floating, zero memory leaks.", mood: "chill" },
   { text: "I could tell you a UDP joke, but you might not get it.", mood: "happy" },
   { text: "My favorite temperature? 200 OK.", mood: "chill" },
-  { text: "Psst — try clicking those dotted dividers!", mood: "curious" },
+  { text: "Psst - try clicking those dotted dividers!", mood: "curious" },
 ];
 
 export const CLICK_REACTIONS: SemmyReaction[] = [
   { text: ";) still running.", mood: "happy" },
   { text: "Hey! That tickles.", mood: "excited" },
   { text: "No syntax errors here.", mood: "chill" },
+  { text: "Careful, I bite, just kidding.", mood: "chill"},
+  { text: "Thats a lot of attention for a semicolon", mood: "chill" },
   { text: "Double-click me to open chat!", mood: "happy" },
   { text: "Curious mind detected.", mood: "curious" },
   { text: "Always shipping ;", mood: "excited" },
@@ -87,7 +98,7 @@ export const COSTUME_REACTIONS: Record<string, SemmyReaction[]> = {
     { text: "Refactored three files before you blinked.", mood: "excited" },
   ],
   robot: [
-    { text: "beep boop. beep boop", mood: "curious" },
+    { text: "beep beep boop boop", mood: "curious" },
     { text: "Compiling witty response... done.", mood: "happy" },
   ],
   knight: [
@@ -95,17 +106,21 @@ export const COSTUME_REACTIONS: Record<string, SemmyReaction[]> = {
     { text: "None shall pass without passing tests!", mood: "happy" },
   ],
   mage: [
-    { text: "Consulting the ancient API documentation.", mood: "curious" },
+    { text: "consulting the ancient doc.", mood: "curious" },
     { text: "Mana reserves at 100%. Ask away!", mood: "happy" },
   ],
   cosmic: [
-    { text: "Orbiting distributed systems and vector DBs.", mood: "chill" },
+    { text: "orbiting systems.", mood: "chill" },
     { text: "Everything scales at galactic speed.", mood: "excited" },
   ],
 };
 
 function pickFrom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
+}
+
+export function getReturnGreeting(): SemmyReaction {
+  return pickFrom(RETURN_GREETINGS);
 }
 
 export function getClickReaction(costumeId = "default"): SemmyReaction {
