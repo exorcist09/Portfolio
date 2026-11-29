@@ -17,27 +17,27 @@ export const AUTO_GREETING: SemmyReaction = {
 
 export const SECTION_REACTIONS: Record<string, SemmyReaction[]> = {
   work: [
-    { text: "Kairo and KAI are my favorites — open a folder!", mood: "excited" },
+    { text: "work work work only", mood: "excited" },
     { text: "Peep those project specs inside the folders.", mood: "curious" },
   ],
   experience: [
-    { text: "Skyclad, Bloop, Meteorite — busy timeline!", mood: "happy" },
+    { text: "busy timeline!", mood: "happy" },
     { text: "You can drag the timeline view left and right.", mood: "curious" },
   ],
   github: [
-    { text: "All those orange squares? Real daily commits.", mood: "happy" },
+    { text: "all those orange squares? Real daily commits.", mood: "happy" },
     { text: "No fake greens here, just steady shipping.", mood: "chill" },
   ],
   stack: [
-    { text: "Thick Stack ;)", mood: "curious" },
+    { text: "thick stack ;)", mood: "curious" },
     { text: "Click '+ check ..' to see the full stack!", mood: "happy" },
   ],
   freelance: [
-    { text: "Got an MVP in mind? Adarsh builds fast.", mood: "excited" },
-    { text: "Concept to production — zero fluff.", mood: "chill" },
+    { text: "looks like he builds fast.", mood: "excited" },
+    { text: "Concept to production — no fluff.", mood: "chill" },
   ],
   contact: [
-    { text: "Want to chat? Book a 15-min call or say hi!", mood: "happy" },
+    { text: "even better, schedule a call!", mood: "happy" },
     { text: "Fun fact: pressing 'C' copies Adarsh's email.", mood: "curious" },
   ],
 };
@@ -63,35 +63,35 @@ export const CLICK_REACTIONS: SemmyReaction[] = [
 
 export const COSTUME_REACTIONS: Record<string, SemmyReaction[]> = {
   default: [
-    { text: "Cozy muffler mode. Simple and classic.", mood: "chill" },
-    { text: "Scarf matches the theme color, obviously.", mood: "happy" },
+    { text: "Cozy muffler I have", mood: "chill" },
+    { text: "Scarf matches the theme, obviously.", mood: "happy" },
   ],
   explorer: [
-    { text: "Goggles on! Mapping out Adarsh's architecture.", mood: "curious" },
+    { text: "just exploring.", mood: "curious" },
     { text: "Packed snacks and production logs.", mood: "happy" },
   ],
   coder: [
     { text: "Lo-fi beats and clean code only.", mood: "chill" },
-    { text: "</> locked in. Don't mind the caffeine.", mood: "excited" },
+    { text: "locked in.", mood: "excited" },
   ],
   wizard: [
-    { text: "Casting zero-bug deployments tonight.", mood: "excited" },
+    { text: "going to cast magic now.", mood: "excited" },
     { text: "Any sufficiently clean code is magic.", mood: "chill" },
   ],
   astronaut: [
-    { text: "Zero-gravity builds. Latency: minimal.", mood: "chill" },
+    { text: "no air here as well.", mood: "chill" },
     { text: "Houston, all microservices are nominal.", mood: "happy" },
   ],
   ninja: [
-    { text: "Silent commits. Zero merge conflicts.", mood: "chill" },
+    { text: "shhh... I'm the silent type.", mood: "chill" },
     { text: "Refactored three files before you blinked.", mood: "excited" },
   ],
   robot: [
-    { text: "Beep boop. Portfolio metrics looking optimal.", mood: "curious" },
+    { text: "beep boop. beep boop", mood: "curious" },
     { text: "Compiling witty response... done.", mood: "happy" },
   ],
   knight: [
-    { text: "Sworn protector of the main branch.", mood: "excited" },
+    { text: "None shall pass without passing tests", mood: "excited" },
     { text: "None shall pass without passing tests!", mood: "happy" },
   ],
   mage: [

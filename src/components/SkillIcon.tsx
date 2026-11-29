@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 
 const TECH_SLUG_MAP: Record<string, string> = {
   "next.js": "nextdotjs",
@@ -46,14 +46,23 @@ interface SkillIconProps {
   slug?: string;
   name?: string;
   className?: string;
+  title?: string;
 }
 
 export default function SkillIcon({
   slug = "",
   name = "",
   className = "w-3.5 h-3.5",
+  title,
 }: SkillIconProps) {
+  const [imgStage, setImgStage] = useState<"primary" | "fallback" | "hidden">(
+    "primary"
+  );
   const normalized = slug.toLowerCase().trim();
+
+  if (imgStage === "hidden") {
+    return null;
+  }
 
   // 1. Cursor: local uploaded asset /cursor.png
   if (normalized === "cursor") {
@@ -61,8 +70,10 @@ export default function SkillIcon({
       <img
         src="/cursor.png"
         alt={name || "Cursor"}
+        title={title}
         className={`${className} object-contain shrink-0`}
         loading="lazy"
+        onError={() => setImgStage("hidden")}
       />
     );
   }
@@ -229,16 +240,25 @@ export default function SkillIcon({
     return <span className="w-1.5 h-1.5 rounded-full bg-white/40 shrink-0" />;
   }
 
-  // Default: SimpleIcons pure white SVG
+  // Default: SimpleIcons pure white SVG (hide completely if both primary & fallback fail)
+  const src =
+    imgStage === "primary"
+      ? `https://cdn.simpleicons.org/${normalized}/ffffff`
+      : `https://cdn.simpleicons.org/${normalized}`;
+
   return (
     <img
-      src={`https://cdn.simpleicons.org/${normalized}/ffffff`}
+      src={src}
       alt={name}
+      title={title}
       className={`${className} object-contain brightness-0 invert opacity-90 shrink-0`}
       loading="lazy"
-      onError={(e) => {
-        (e.target as HTMLImageElement).src = `https://cdn.simpleicons.org/${normalized}`;
-        (e.target as HTMLImageElement).classList.add("brightness-0", "invert");
+      onError={() => {
+        if (imgStage === "primary") {
+          setImgStage("fallback");
+        } else {
+          setImgStage("hidden");
+        }
       }}
     />
   );

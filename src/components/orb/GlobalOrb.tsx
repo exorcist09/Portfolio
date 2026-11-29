@@ -38,6 +38,19 @@ export default function GlobalOrb() {
   const [costume, setCostume] = useState<SemmyCostumeId>("default");
   const [mood, setMood] = useState<SemmyMood>("neutral");
   const [quip, setQuip] = useState<string | null>(null);
+  const [isSemmyEnabled, setIsSemmyEnabled] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("__semmy_enabled") !== "0";
+  });
+  const [hasAppeared, setHasAppeared] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return !!localStorage.getItem("__semmy_entered");
+  });
+  const [shouldSpinEntrance, setShouldSpinEntrance] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return !localStorage.getItem("__semmy_entered");
+  });
+  const [entranceKey, setEntranceKey] = useState(0);
 
   const quipTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clickDelayRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -106,9 +119,65 @@ export default function GlobalOrb() {
     []
   );
 
-  // Automatic greeting once per session (zero AI/API calls)
+  // Listen for TopBar Semmy On/Off toggle
   useEffect(() => {
-    if (!VALID_PAGES.includes(pathname) || !isSiteLoaded || isAssistantOpen) return;
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ enabled: boolean }>;
+      const enabled = !!custom.detail?.enabled;
+
+      if (!enabled) {
+        if (quipTimeoutRef.current) clearTimeout(quipTimeoutRef.current);
+        if (clickDelayRef.current) clearTimeout(clickDelayRef.current);
+        if (swapTimeoutRef.current) clearTimeout(swapTimeoutRef.current);
+        setIsAssistantOpen(false);
+        setQuip(null);
+        setMood("neutral");
+        setIsSemmyEnabled(false);
+      } else {
+        // Re-enabled: load Default Semmy and replay the first-time 0.5s spin-up + greeting
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("__semmy_greeted");
+        }
+        setCostume("default");
+        setMood("neutral");
+        setQuip(null);
+        setIsAssistantOpen(false);
+        setShouldSpinEntrance(true);
+        setHasAppeared(false);
+        setEntranceKey((prev) => prev + 1);
+        setIsSemmyEnabled(true);
+      }
+    };
+
+    window.addEventListener("portfolio:semmy-toggle", handleToggle);
+    return () => window.removeEventListener("portfolio:semmy-toggle", handleToggle);
+  }, []);
+
+  // Wait 0.5s after first-ever site load (or re-enabling Semmy), then spin Semmy in from nothing to full size
+  useEffect(() => {
+    if (!VALID_PAGES.includes(pathname) || !isSiteLoaded || !isSemmyEnabled || hasAppeared) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("__semmy_entered", "1");
+      }
+      setShouldSpinEntrance(true);
+      setHasAppeared(true);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [pathname, isSiteLoaded, isSemmyEnabled, hasAppeared]);
+
+  // Automatic greeting right after the spin-up entrance finishes (once per session, zero AI/API calls)
+  useEffect(() => {
+    if (
+      !VALID_PAGES.includes(pathname) ||
+      !isSemmyEnabled ||
+      !hasAppeared ||
+      isAssistantOpen
+    ) {
+      return;
+    }
     if (typeof window === "undefined") return;
 
     const greetedKey = "__semmy_greeted";
@@ -118,10 +187,10 @@ export default function GlobalOrb() {
       sessionStorage.setItem(greetedKey, "1");
       setPulseTrigger((prev) => prev + 1);
       showReaction(AUTO_GREETING, 3600, true);
-    }, 1100);
+    }, 700);
 
     return () => clearTimeout(timer);
-  }, [pathname, isSiteLoaded, isAssistantOpen, showReaction]);
+  }, [pathname, isSemmyEnabled, hasAppeared, isAssistantOpen, showReaction]);
 
   // Contextual reaction when visitor scrolls & explores sections (with strict 22s cooldown, once per section)
   useEffect(() => {
@@ -287,9 +356,9 @@ export default function GlobalOrb() {
     }, 200);
   };
 
-  // Only render on valid website screens, once loader is complete
+  // Only render on valid website screens, once loader is complete and Semmy is enabled
   const isValidPage = VALID_PAGES.includes(pathname);
-  if (!isValidPage || !isSiteLoaded) {
+  if (!isValidPage || !isSiteLoaded || !isSemmyEnabled) {
     return null;
   }
 
@@ -301,90 +370,105 @@ export default function GlobalOrb() {
         onClose={closeAssistant}
       />
 
-      {/* Main Semmy Mascot Container (Desktop sm+ fixed bottom-right, lifted slightly so hover text never clips) */}
-      <div
-        data-orb-container
-        className="hidden sm:block fixed z-[120] bottom-10 right-6 sm:bottom-12 sm:right-7 select-none"
-        aria-label="Interactive Portfolio Companion"
-      >
-        <div className="relative">
-          {/* Upper-left Speech Popup with dark portfolio theme */}
-          <AnimatePresence>
-            {quip && !isAssistantOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.92 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 4, scale: 0.94 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className="absolute bottom-[74%] right-[78%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-[#0E0E0E] border border-white/[0.12] text-xs font-sans text-[#EDEDEA] whitespace-nowrap shadow-[0_12px_28px_rgba(0,0,0,0.75)] pointer-events-none"
-              >
-                {quip}
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {/* Main Semmy Mascot Container (Desktop sm+ fixed bottom-right, spins up from nothing after 0.5s) */}
+      {hasAppeared && (
+        <div
+          data-orb-container
+          className="hidden sm:block fixed z-[120] bottom-10 right-6 sm:bottom-12 sm:right-7 select-none"
+          aria-label="Interactive Portfolio Companion"
+        >
+          <div className="relative">
+            {/* Upper-left Speech Popup with dark portfolio theme */}
+            <AnimatePresence>
+              {quip && !isAssistantOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 4, scale: 0.94 }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="absolute bottom-[86%] right-[78%] px-3 py-1.5 rounded-lg rounded-br-sm bg-[#0E0E0E] border border-white/[0.12] text-xs font-sans text-[#EDEDEA] whitespace-nowrap shadow-[0_12px_28px_rgba(0,0,0,0.75)] pointer-events-none"
+                >
+                  {quip}
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-          {/* Interactive Mascot Button (No Semmy name in tooltip) */}
-          <button
-            type="button"
-            onClick={handleClick}
-            onDoubleClick={handleDoubleClick}
-            onMouseEnter={() => {
-              setIsHovered(true);
-              if (!isAssistantOpen) {
-                const now = Date.now();
-                if (now - lastHoverReactAtRef.current >= 2800) {
-                  lastHoverReactAtRef.current = now;
-                  setPulseTrigger((prev) => prev + 1);
-                  showReaction(getClickReaction(costume), 2600, false);
-                } else if (mood === "neutral") {
-                  setMood("curious");
-                }
+            {/* Spin-in Entrance from nothing only on very first visit or when re-enabled */}
+            <motion.div
+              key={entranceKey}
+              initial={
+                shouldSpinEntrance
+                  ? { scale: 0, opacity: 0, rotateY: -360 }
+                  : false
               }
-            }}
-            onMouseLeave={() => {
-              setIsHovered(false);
-              if (!quip) setMood("neutral");
-            }}
-            className="relative pointer-events-auto cursor-pointer p-0 bg-transparent border-0 rounded-2xl focus:outline-none block active:scale-95 transition-transform duration-150"
-            aria-label={isAssistantOpen ? "Close Assistant" : "Double-click to talk"}
-            title=""
-          >
-            <SemicolonMascot
-              size={72}
-              isHovered={isHovered}
-              pulseTrigger={pulseTrigger}
-              spinTrigger={spinTrigger}
-              isChatOpen={isAssistantOpen}
-              costume={costume}
-              mood={mood}
-            />
-          </button>
-
-          {/* Single-Row Hover Label: Shows "{Costume} Semmy · double click to talk" when in costume, or "double click to talk" in default */}
-          <AnimatePresence>
-            {isHovered && !isAssistantOpen && (
-              <motion.span
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.16 }}
-                className="absolute top-full right-0 mt-1 font-handwriting text-xs sm:text-base text-[#8A8A85] tracking-wide select-none whitespace-nowrap pointer-events-none"
+              animate={{ scale: 1, opacity: 1, rotateY: 0 }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              style={{ perspective: 450, transformStyle: "preserve-3d" }}
+            >
+              {/* Interactive Mascot Button (No Semmy name in tooltip) */}
+              <button
+                type="button"
+                onClick={handleClick}
+                onDoubleClick={handleDoubleClick}
+                onMouseEnter={() => {
+                  setIsHovered(true);
+                  if (!isAssistantOpen) {
+                    const now = Date.now();
+                    if (now - lastHoverReactAtRef.current >= 2800) {
+                      lastHoverReactAtRef.current = now;
+                      setPulseTrigger((prev) => prev + 1);
+                      showReaction(getClickReaction(costume), 2600, false);
+                    } else if (mood === "neutral") {
+                      setMood("curious");
+                    }
+                  }
+                }}
+                onMouseLeave={() => {
+                  setIsHovered(false);
+                  if (!quip) setMood("neutral");
+                }}
+                className="relative pointer-events-auto cursor-pointer p-0 bg-transparent border-0 rounded-2xl focus:outline-none block active:scale-95 transition-transform duration-150"
+                aria-label={isAssistantOpen ? "Close Assistant" : "Double-click to talk"}
+                title=""
               >
-                {costume !== "default" ? (
-                  <>
-                    <span className="font-handwriting text-[#EDEDEA]/85">
-                      {COSTUME_LABELS[costume]}
-                    </span>
-                    {" · double click to talk"}
-                  </>
-                ) : (
-                  "double click to talk"
-                )}
-              </motion.span>
-            )}
-          </AnimatePresence>
+                <SemicolonMascot
+                  size={72}
+                  isHovered={isHovered}
+                  pulseTrigger={pulseTrigger}
+                  spinTrigger={spinTrigger}
+                  isChatOpen={isAssistantOpen}
+                  costume={costume}
+                  mood={mood}
+                />
+              </button>
+            </motion.div>
+
+            {/* Single-Row Hover Label */}
+            <AnimatePresence>
+              {isHovered && !isAssistantOpen && (
+                <motion.span
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  className="absolute top-full right-0 mt-1 font-handwriting text-xs sm:text-base text-[#8A8A85] tracking-wide select-none whitespace-nowrap pointer-events-none"
+                >
+                  {costume !== "default" ? (
+                    <>
+                      <span className="font-handwriting text-[#EDEDEA]/85">
+                        {COSTUME_LABELS[costume]}
+                      </span>
+                      {" · double click to chat"}
+                    </>
+                  ) : (
+                    "double click to chat"
+                  )}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

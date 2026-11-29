@@ -66,18 +66,13 @@ export default function Work() {
                   {project.techStack && (
                     <div className="flex flex-wrap items-center gap-3.5 pt-1.5">
                       {project.techStack.map((tech) => (
-                        <span
+                        <SkillIcon
                           key={tech}
+                          slug={getTechIconSlug(tech)}
+                          name={tech}
                           title={tech}
-                          aria-label={tech}
-                          className="inline-flex items-center justify-center opacity-45 group-hover:opacity-75 transition-opacity"
-                        >
-                          <SkillIcon
-                            slug={getTechIconSlug(tech)}
-                            name={tech}
-                            className="w-3.5 h-3.5"
-                          />
-                        </span>
+                          className="w-3.5 h-3.5 opacity-45 group-hover:opacity-75 transition-opacity"
+                        />
                       ))}
                     </div>
                   )}

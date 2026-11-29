@@ -140,7 +140,7 @@ export default function SemicolonMascot({
       {/* Subtle warm ambient glow behind Semmy */}
       <div
         className={`absolute inset-2 rounded-full blur-xl transition-opacity duration-300 pointer-events-none ${
-          isHovered || isChatOpen ? "opacity-50" : "opacity-15"
+          isHovered || isChatOpen ? "opacity-50" : "opacity-50"
         }`}
         style={{ backgroundColor: "var(--accent-glow)" }}
       />
@@ -181,7 +181,7 @@ export default function SemicolonMascot({
               animate={hopControls}
               className="relative w-full h-full flex items-center justify-center"
             >
-            {/* Pixel-art Semmy (;) + Costumes */}
+            {/* Pixel-art Semmy + Costumes */}
             <svg
               viewBox="0 0 32 32"
               className="w-full h-full overflow-visible drop-shadow-[0_6px_14px_rgba(0,0,0,0.65)]"

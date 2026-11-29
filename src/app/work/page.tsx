@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Github, FileText } from "lucide-react";
@@ -8,6 +9,7 @@ import SkillIcon, { getTechIconSlug } from "@/components/SkillIcon";
 
 export default function WorkPage() {
   const router = useRouter();
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const handleBack = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -42,7 +44,7 @@ export default function WorkPage() {
               className="relative group z-10 hover:z-30"
             >
               {/* Pop-Out Image: Sits physically BEHIND the card (-z-10) and slides out from behind the right edge */}
-              {project.image && (
+              {project.image && !failedImages[project.id] && (
                 <a
                   href={project.href}
                   target="_blank"
@@ -57,6 +59,9 @@ export default function WorkPage() {
                       alt={project.title}
                       className="w-full h-full object-cover object-top shrink-0 block"
                       loading="lazy"
+                      onError={() =>
+                        setFailedImages((prev) => ({ ...prev, [project.id]: true }))
+                      }
                     />
                   </div>
                 </a>
@@ -82,18 +87,13 @@ export default function WorkPage() {
                     {project.techStack && (
                       <div className="flex flex-wrap items-center gap-3.5 pt-2">
                         {project.techStack.map((tech) => (
-                          <span
+                          <SkillIcon
                             key={tech}
+                            slug={getTechIconSlug(tech)}
+                            name={tech}
                             title={tech}
-                            aria-label={tech}
-                            className="inline-flex items-center justify-center opacity-45 group-hover:opacity-75 transition-opacity"
-                          >
-                            <SkillIcon
-                              slug={getTechIconSlug(tech)}
-                              name={tech}
-                              className="w-3.5 h-3.5"
-                            />
-                          </span>
+                            className="w-3.5 h-3.5 opacity-45 group-hover:opacity-75 transition-opacity"
+                          />
                         ))}
                       </div>
                     )}

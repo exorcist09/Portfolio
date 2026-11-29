@@ -150,7 +150,7 @@ export default function Hero() {
           <button
             type="button"
             onClick={() => setIsAgentOpen(true)}
-            className="sm:hidden group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+            className="sm:hidden group inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-[#EDEDEA] hover:text-white transition-all cursor-pointer shadow-sm active:scale-[0.98]"
             aria-label="Chat with AI Agent"
             title="Chat with AI Agent"
           >
@@ -159,10 +159,10 @@ export default function Hero() {
           </button>
         </div>
 
-        {/* Socials Row */}
+        {/* Links Row */}
         <div className="pt-1 space-y-2.5">
           <p className="text-xs sm:text-sm text-[#8A8A85]">
-            Here are my <span className="font-semibold text-[#EDEDEA]">socials</span>
+            More of me, <span className="font-semibold text-[#EDEDEA]">here</span>
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
