@@ -48,7 +48,7 @@ export default function Stack() {
         className="mb-10 text-left"
       >
         <span className="text-[11px] font-mono-custom tracking-[0.2em] uppercase text-[#8A8A85]">
-          STACK
+          SKILLS & TECHNOLOGIES
         </span>
         <h2 className="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-[#EDEDEA]">
           what I make things with

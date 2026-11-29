@@ -47,7 +47,7 @@ export default function TopBar() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -56 }}
           transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="fixed top-0 left-0 right-0 w-full z-50 h-14 bg-black/80 backdrop-blur-md border-b border-white/[0.08] select-none"
+          className="fixed top-0 left-0 right-0 w-full z-50 h-14 bg-black border-b border-white/[0.08] select-none"
           aria-label="Main Navigation"
         >
           <div className="max-w-[760px] mx-auto px-5 sm:px-6 h-full flex items-center justify-between">
